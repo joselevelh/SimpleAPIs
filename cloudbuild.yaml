@@ -1,0 +1,25 @@
+steps:
+  # The Dockerfile lives in drakes_api/, so that folder is the build context
+  - name: gcr.io/cloud-builders/docker
+    args:
+      - build
+      - '-t'
+      - 'gcr.io/bionic-freehold-415417/github.com/joselevelh/simpleapis:$COMMIT_SHA'
+      - drakes_api
+  # Push before deploying: images listed under "images:" are only pushed after all steps finish
+  - name: gcr.io/cloud-builders/docker
+    args:
+      - push
+      - 'gcr.io/bionic-freehold-415417/github.com/joselevelh/simpleapis:$COMMIT_SHA'
+  - name: gcr.io/google.com/cloudsdktool/cloud-sdk
+    entrypoint: gcloud
+    args:
+      - run
+      - deploy
+      - simpleapis
+      - '--image'
+      - 'gcr.io/bionic-freehold-415417/github.com/joselevelh/simpleapis:$COMMIT_SHA'
+      - '--region'
+      - us-central1
+images:
+  - 'gcr.io/bionic-freehold-415417/github.com/joselevelh/simpleapis:$COMMIT_SHA'
