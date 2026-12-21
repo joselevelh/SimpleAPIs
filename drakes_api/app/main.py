@@ -1,7 +1,7 @@
 from fastapi import FastAPI, Query
 from starlette.middleware.cors import CORSMiddleware
 
-from app.models import Lookbook, LookbookResponse
+from app.models import Lookbook, LookbookResponse, Product
 from app import crud
 
 app = FastAPI(title="Unofficial Drakes Lookbook API",
@@ -54,6 +54,35 @@ def get_lookbooks_any(tags: list[str] = Query(default=None),
     """Returns all lookbooks that have the given tag(s)"""
     print(f"Searching for {tags} in lookbooks db...")
     lookbooks = crud.retrieve_lookbook_by_tag(tags=tags, cursor=cursor, limit=limit)
+    print(f"{lookbooks=}")
+    # Handle empty results
+    next_cursor = ""
+    if lookbooks:  # Only set cursor if we have results
+        next_cursor = lookbooks[-1].id  # The id of the last lb we got
+    lb_response = LookbookResponse(
+        lookbooks_list=lookbooks,
+        next_cursor=next_cursor,
+        has_more=len(lookbooks) == limit  # If we reached limit there might be more
+    )
+    return lb_response
+
+
+@app.get("/products/")
+def get_products(handles: list[str] = Query(default=None)) -> list[Product]:
+    """Returns the products with the given handles (the handles come from a lookbook's product_links)"""
+    print(f"Searching for products {handles} in db...")
+    products = crud.retrieve_products(handles=handles or [])
+    print(f"{products=}")
+    return products
+
+
+@app.get("/products/{handle}/lookbooks")
+def get_lookbooks_for_product(handle: str,
+                              limit: int = 2,
+                              cursor=None) -> LookbookResponse:
+    """Returns the lookbooks that show the given product"""
+    print(f"Searching for lookbooks with product {handle}...")
+    lookbooks = crud.retrieve_lookbooks_by_product(handle=handle, cursor=cursor, limit=limit)
     print(f"{lookbooks=}")
     # Handle empty results
     next_cursor = ""
