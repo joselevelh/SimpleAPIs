@@ -67,6 +67,25 @@ def get_lookbooks_any(tags: list[str] = Query(default=None),
     return lb_response
 
 
+@app.get("/lookbooks/all/")
+def get_all_lookbooks(limit: int = 2,
+                      cursor=None) -> LookbookResponse:
+    """Returns every lookbook, most recently added first"""
+    print(f"Retrieving all lookbooks from db...")
+    lookbooks = crud.retrieve_all_lookbooks(cursor=cursor, limit=limit)
+    print(f"{lookbooks=}")
+    # Handle empty results
+    next_cursor = ""
+    if lookbooks:  # Only set cursor if we have results
+        next_cursor = lookbooks[-1].id  # The id of the last lb we got
+    lb_response = LookbookResponse(
+        lookbooks_list=lookbooks,
+        next_cursor=next_cursor,
+        has_more=len(lookbooks) == limit  # If we reached limit there might be more
+    )
+    return lb_response
+
+
 @app.get("/products/")
 def get_products(handles: list[str] = Query(default=None)) -> list[Product]:
     """Returns the products with the given handles (the handles come from a lookbook's product_links)"""
